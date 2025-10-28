@@ -1,0 +1,6 @@
+numpy
+pygame
+pytest
+black
+isort
+pylint

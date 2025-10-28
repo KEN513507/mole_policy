@@ -1,0 +1,9 @@
+{
+  "title": "MOLE POLICY Demo",
+  "width": 800,
+  "height": 600,
+  "fps": 30,
+  "contract_name": "cautious",
+  "episode_time_limit_sec": 20.0,
+  "educational_mode": true
+}
