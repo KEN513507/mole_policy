@@ -73,46 +73,44 @@ class MoleEnv:
 
 
     def step(self, action):
+        """
+        action: str in {"left", "middle", "right", "scan", "return"}
+        """
         done = False
         info = {}
         reward = -1
+
         if action == "dig":
-            # 分岐掘削
-            if not self.current_node.children:
-                done = True
-                info['goal'] = self.current_node.is_goal
-                reward = 100 if self.current_node.is_goal else -10
-            else:
-                next_node = random.choice(self.current_node.children)
+            next_node_id = random.choice(["left", "middle", "right"])
+            if next_node_id in self.current_node.children:
+                next_node = self.current_node.children[next_node_id]
                 self.current_node = next_node
-                if next_node.id in self.bombs:
-                    reward = -50
+
+                if next_node.is_bomb:
+                    reward = -20
                     self.hp -= 30
-                    info['bomb_hit'] = True
-                else:
-                    reward = -1
-                    self.hp -= 10
-                if next_node.is_goal:
+                    info['hit_bomb'] = True
+                elif next_node.is_goal:
                     reward = 100
                     done = True
-                    info['goal'] = True
+                else:
+                    reward = +10
         elif action == "scan":
-            # 部分観測hint（ノイズ付き爆弾検知）
-            bomb_near = any(c.id in self.bombs for c in self.current_node.children)
-            hint = bomb_near if random.random() > self.hint_noise else not bomb_near
-            info['hint'] = hint
-            reward = -2
-            self.hp -= 2
+            reward = -5
+            info["scan_result"] = [child.is_bomb for child in self.current_node.children.values()]
         elif action == "return":
-            done = True
-            info['return'] = True
+            self.hp += 5
+            reward = -1
+            info["retreat"] = True
+
         if self.hp <= 0:
             done = True
-            info['dead'] = True
-        # 状態更新
+            info["dead"] = True
+
         depth = self._node_depth(self.current_node)
         self.state = {"depth": depth, "hp": self.hp, "node_id": self.current_node.id}
         return self.state, reward, done, info
+
 
     def _node_depth(self, node):
         # rootからの深さ
@@ -127,10 +125,16 @@ class MoleEnv:
         return dfs(self.tree, 0)
 
     def available_actions(self, state):
-        actions = ["dig"]
+        # Determine available actions based on current node and health
+        actions = []
+        if self.current_node.children:
+            actions.append("dig")
         if self.hp < 30:
-            actions += ["scan", "return"]
+            actions.append("scan")
+        if self.hp < 100:
+            actions.append("return")
         return actions
+
 
     def apply_contract(self, contract: dict):
         # 契約によるパラメータ変更

@@ -52,26 +52,27 @@ def main():
     # 現在のノード参照
     current_node = env.tree if hasattr(env, "tree") else None
 
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-            elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    running = False
-                elif event.key == pygame.K_SPACE:
-                    # スペースキーで子ノードに移動（最初の子）
-                    if current_node and current_node.children:
-                        current_node = current_node.children[0]
-                        s["node_id"] = current_node.id
-                        s["depth"] += 1
+        state = env.reset()
+        done = False
+        
+        while not done:
+            # エージェント行動選択
+            action = agent.act(state, env.available_actions(state))
+            
+            # 環境ステップを踏む
+            next_state, reward, done, info = env.step(action)
+            
+            # エージェント学習
+            agent.observe(state, action, reward, next_state, done)
+            
+            # 状態描画
+            viz.draw(env, next_state, info)
 
-        # カメラはモグラ座標に追従
-        if current_node:
-            viz.camera_x, viz.camera_y = viz._calc_camera(*viz._node_pos_cache.get(current_node.id, (viz.width//2, viz.height//2)))
+            # 状態更新
+            state = next_state
 
-        viz.draw(env, s, info)
-        clock.tick(30)  # 30fpsで更新
+            clock.tick(30)
+
 
     pygame.quit()
     sys.exit()
